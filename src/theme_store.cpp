@@ -5,6 +5,7 @@
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
+#include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QImage>
@@ -365,6 +366,14 @@ bool ThemeStore::selectTheme(QString id, bool discard) {
     for (const auto& entry : entries_) if (entry.id == id) { selectedId_=id; draft_=entry.overrides; dirty_=false; try { persistLibrary(); QFile::remove(dataDirectory_+"/theme-draft.json"); } catch(const QString& error) { return report(error,true); } return report(QStringLiteral("已选择主题")); }
     return report(QStringLiteral("主题不存在"),true);
 }
+/** 通过系统文件管理器打开当前主题库，目录不可用时保留原有编辑现场并提示原因。 */
+bool ThemeStore::openThemesDirectory() {
+    const QUrl directory = themesDirectoryUrl();
+    if (!QFileInfo(directory.toLocalFile()).isDir()) return report(QStringLiteral("主题文件夹不存在"), true);
+    if (!QDesktopServices::openUrl(directory)) return report(QStringLiteral("无法打开主题文件夹"), true);
+    return true;
+}
+
 bool ThemeStore::copyExistingTheme(const QString& directory, QString* importedId) {
     const auto source = parseObject(readFile(directory+"/theme.json",1024*1024)); checkTheme(source,false);
     const QString id = source.value("id").toString(); require(safeName(id),QStringLiteral("主题编号无效"));

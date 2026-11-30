@@ -12,6 +12,7 @@ class ThemeStore : public QObject {
     Q_PROPERTY(QVariantList themes READ themes NOTIFY changed)
     Q_PROPERTY(QVariantMap current READ current NOTIFY changed)
     Q_PROPERTY(QString selectedId READ selectedId NOTIFY changed)
+    Q_PROPERTY(QUrl themesDirectoryUrl READ themesDirectoryUrl CONSTANT)
     Q_PROPERTY(bool dirty READ dirty NOTIFY changed)
     Q_PROPERTY(QString notice READ notice NOTIFY changed)
     Q_PROPERTY(bool noticeError READ noticeError NOTIFY changed)
@@ -23,11 +24,15 @@ public:
     /** 返回包含当前草稿的界面预览参数。 */
     QVariantMap current() const;
     QString selectedId() const { return selectedId_; }
+    /** 返回当前数据目录中的主题库地址，不依赖程序安装路径。 */
+    QUrl themesDirectoryUrl() const { return QUrl::fromLocalFile(dataDirectory_ + "/themes"); }
     bool dirty() const { return dirty_; }
     QString notice() const { return notice_; }
     bool noticeError() const { return noticeError_; }
     /** 切换主题；存在草稿时需要显式允许放弃。 */
     Q_INVOKABLE bool selectTheme(QString id, bool discard = false);
+    /** 打开本工具实际使用的主题库，不修改主题、方案或编辑草稿。 */
+    Q_INVOKABLE bool openThemesDirectory();
     /** 按完整主题包合同校验 ZIP，原子提交复制后的主题。 */
     Q_INVOKABLE bool importZip(QUrl file);
     /** 只读旧主题库并复制到当前数据目录。 */

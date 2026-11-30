@@ -109,6 +109,11 @@ static void CheckQuickWindow(QQuickWindow* window, Controller& controller) {
     // 主题撤销恢复整个已保存方案，且不得发布运行快照或影响气泡草稿。
     auto themes = qobject_cast<ThemeStore*>(qmlContext(window)->contextProperty("themeBridge").value<QObject*>());
     require(themes && !themes->selectedId().isEmpty(), "主题撤销检查没有可用方案");
+    auto openThemeFolder = window->findChild<QQuickItem*>("openThemeFolder");
+    auto importThemeButton = window->findChild<QQuickItem*>("importThemeButton");
+    require(openThemeFolder && importThemeButton && openThemeFolder->isEnabled(), "主题文件夹入口不可用");
+    require(themes->themesDirectoryUrl() == QUrl::fromLocalFile(QString::fromStdWString(toolDirectory.wstring()) + "/themes"),
+        "主题文件夹入口未使用当前实例的数据目录");
     const QString savedThemeId = themes->selectedId();
     const QVariantMap savedTheme = themes->current();
     const QVariantMap petBeforeThemeDiscard = controller.settings();
@@ -230,6 +235,14 @@ static void CheckQuickWindow(QQuickWindow* window, Controller& controller) {
         for (int page = 0; page < 2; ++page) {
             selectPage(page);
             auto flick = page == 0 ? themeFlick : petFlick;
+            if (page == 0) {
+                const QPointF folderPosition = openThemeFolder->mapToScene(QPointF());
+                const QPointF importPosition = importThemeButton->mapToScene(QPointF());
+                require(openThemeFolder->isVisible() && folderPosition.x() >= themeFlick->mapToScene(QPointF()).x()
+                    && folderPosition.x() + openThemeFolder->width() + 5 <= importPosition.x()
+                    && importPosition.x() + importThemeButton->width() <= window->width(),
+                    "窄窗口主题文件夹入口超出区域或挤占导入按钮");
+            }
             checkBounds(flick);
             const QString name = (page == 0 ? QStringLiteral("主题页-") : QStringLiteral("气泡页-"))
                 + QString::number(size.width()) + "x" + QString::number(size.height());

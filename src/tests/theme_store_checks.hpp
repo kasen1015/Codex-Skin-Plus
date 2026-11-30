@@ -30,6 +30,8 @@ inline bool RunThemeStoreChecks(const QString& root) {
         const QByteArray sourceBytes=json(source),css="[data-ds-part=\"sidebar\"] { background-color: var(--ds-theme-color-panel); backdrop-filter: blur(8px); }";
         write(data+"/themes/check-base/theme.json",sourceBytes);write(data+"/themes/check-base/background.png",png);write(data+"/themes/check-base/theme.css",css);write(data+"/theme-library.json",json({{"selectedId","check-base"},{"existingImported",true}}));
         ThemeStore store(data);check(store.themes().size()==1&&store.current().value("name").toString()==QStringLiteral("森林晚光"),QStringLiteral("主题加载失败"));
+        check(store.themesDirectoryUrl().isLocalFile() && store.themesDirectoryUrl() == QUrl::fromLocalFile(QDir(data).absoluteFilePath("themes")),
+            QStringLiteral("中文路径主题库地址未正确还原"));
         // 背景位置必须能独立保存、重开恢复，并拒绝越界值；原主题包保持不变。
         bool focusAccepted = false;
         check(QMetaObject::invokeMethod(&store, "setImageFocus", Q_RETURN_ARG(bool, focusAccepted), Q_ARG(int, 85), Q_ARG(int, 25)) && focusAccepted,

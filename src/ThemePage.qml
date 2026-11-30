@@ -61,6 +61,12 @@ Item {
             Text { text: "Codex 主题"; color: colors.text; font.pixelSize: 26; font.weight: Font.DemiBold }
             Item { Layout.fillWidth: true }
             ActionButton {
+                objectName: "openThemeFolder"
+                text: "主题文件夹"; quiet: true; hint: "打开主题文件夹"
+                onClicked: { page.commitInput(); themeBridge.openThemesDirectory() }
+            }
+            ActionButton {
+                objectName: "importThemeButton"
                 id: importButton
                 text: "导入主题"; dropdown: true
                 onClicked: importMenu.popup()
