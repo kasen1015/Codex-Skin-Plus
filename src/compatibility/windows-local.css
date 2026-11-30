@@ -1,0 +1,76 @@
+/* 保留本机已经使用的 Windows 外观调整，独立于固定上游样式维护。 */
+
+/* 新版输入框上方的渐变装饰改用 fade- 类名，只清除不可交互的装饰背景。 */
+html[data-dream-skin="active"][data-dream-art-wide="true"]:not([data-dream-task-mode="off"])
+  .thread-scroll-container .pointer-events-none.sticky > [aria-hidden="true"].pointer-events-none.absolute.from-surface[class*="fade-"] {
+  background: transparent !important;
+}
+
+@layer utilities {
+  /* 浅色主题的顶部菜单使用实色底，避免透出壁纸后降低菜单文字对比度。 */
+  html[data-dream-skin="active"][data-dream-shell="light"][data-codex-os="win32"][data-codex-window-chrome="application-menu"]
+    :is([class~="group/application-menu-top-bar"], [class*="_ApplicationMenuTopBar_"], [class*="ApplicationMenuTopBar-"]) {
+    background: #E7E5EF !important;
+    color: var(--ds-text) !important;
+    border-bottom-color: transparent !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+
+  /* 只加深可用的顶部菜单文字，禁用的导航按钮继续保留原有状态提示。 */
+  html[data-dream-skin="active"][data-dream-shell="light"][data-codex-os="win32"][data-codex-window-chrome="application-menu"]
+    :is([class~="group/application-menu-top-bar"], [class*="_ApplicationMenuTopBar_"], [class*="ApplicationMenuTopBar-"])
+    button:not(:disabled):not([aria-disabled="true"]) {
+    color: var(--ds-text) !important;
+    text-shadow: none !important;
+  }
+
+  /* 新版标题下方遮罩改用 MainContentTopFade- 类名，只清除无子元素的装饰层。 */
+  html[data-dream-skin="active"][data-dream-art-wide="true"]
+    main[data-app-shell-main-surface] [aria-hidden="true"][class*="MainContentTopFade-"]:not(:has(*)) {
+    background: transparent !important;
+  }
+}
+
+@layer properties {
+  /* 参考图中的用户消息是紧凑圆角气泡，仅调整文字气泡，不影响附件与回复卡片。 */
+  html[data-dream-skin="active"][data-dream-shell="light"] [data-user-message-bubble="true"] {
+    background: #DCE1E9 !important;
+    border: 0 !important;
+    border-radius: 18px !important;
+    padding: 8px 14px !important;
+    box-shadow: none !important;
+  }
+
+  /* 外层保留卡片留白，内层承载原有编辑区与工具栏，不移动输入控件。 */
+  html[data-dream-skin="active"][data-dream-shell="light"]
+    [data-codex-composer-root][data-composer-placement="thread"] [data-ds-part="composer"] {
+    box-sizing: border-box !important;
+    background: #E8E8EA !important;
+    border: 1px solid #D3D3D4 !important;
+    border-radius: 12px !important;
+    padding: 40px 14px 14px !important;
+    box-shadow: 0 2px 8px rgba(53, 70, 92, 0.06) !important;
+    backdrop-filter: none !important;
+  }
+
+  /* 用已有的编辑区容器形成内嵌圆角，细边框和轻阴影区分同色的内外表面。 */
+  html[data-dream-skin="active"][data-dream-shell="light"]
+    [data-codex-composer-root][data-composer-placement="thread"] [data-ds-part="composer"] > [data-composer-body] {
+    box-sizing: border-box !important;
+    min-width: 0;
+    background: #E8E8EA !important;
+    border: 1px solid #D7D7DA !important;
+    border-radius: 24px !important;
+    box-shadow: 0 3px 8px rgba(53, 70, 92, 0.09) !important;
+  }
+}
+
+/* 新版任务行与内部按钮同时标记当前会话，只让外层任务行承载选中外观。 */
+html[data-dream-skin="active"] aside.app-shell-left-panel
+  [data-app-action-sidebar-thread-row] [data-interactive-row-button="true"][aria-current="page"] {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: inherit !important;
+}

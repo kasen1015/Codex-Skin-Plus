@@ -1,0 +1,14 @@
+{
+  "backgroundColor": "#52635B",
+  "blur": 12,
+  "opacity": 0.34,
+  "port": 9336,
+  "radius": 18,
+  "resizeWidth": true,
+  "subtitleColor": "#EDF1E9",
+  "subtitleFontSize": 12,
+  "titleEndColor": "#FFE19F",
+  "titleFontSize": 13,
+  "titleStartColor": "#AFF8DB",
+  "width": 220.0
+}

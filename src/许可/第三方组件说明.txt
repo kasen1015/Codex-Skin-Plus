@@ -1,0 +1,16 @@
+本工具使用动态链接的 Qt 6.8.3（Qt Base、Qt Declarative、Qt SVG、Qt Image Formats）和 MinGW 13.1 运行库。
+Qt 版权所有：The Qt Company Ltd. 及其他贡献者，按 LGPL 第三版使用；本目录包含许可证和官方组件版权清单（SPDX）。
+未修改 Qt 库源码。允许按许可证替换动态库、调试及重新链接；本程序完整源码和编译脚本位于旁边的“源码”目录。
+对应 Qt 源码：https://download.qt.io/archive/qt/6.8/6.8.3/submodules/
+Qt 模块源码仓库：https://code.qt.io/cgit/qt/qtbase.git/tag/?h=v6.8.3
+https://code.qt.io/cgit/qt/qtdeclarative.git/tag/?h=v6.8.3
+https://code.qt.io/cgit/qt/qtsvg.git/tag/?h=v6.8.3
+MinGW 运行库来源：https://github.com/niXman/mingw-builds-binaries/releases/tag/13.1.0-rt_v11-rev1
+nlohmann JSON 3.12.0 使用 MIT 许可证，详见 JSON第三方许可.txt。
+Windows 图形运行库 D3Dcompiler_47.dll、dxcompiler.dll 由 Qt 官方部署工具随附，版权归 Microsoft Corporation 所有。
+
+主题兼容基线：Codex Dream Skin，提交 6fc42df48a6a5365011f55cc349e20c038e56d1d，使用 MIT 许可证，详见 Dream-Skin-MIT.txt。
+本程序在该基线上调整图片缓存、预分析与结构监听，保留原主题视觉效果；没有组合运行原软件。
+ZIP 处理使用 miniz 3.0.2，使用 MIT 许可证，详见 miniz-MIT.txt。
+Qt Image Formats 源码：https://code.qt.io/cgit/qt/qtimageformats.git/tag/?h=v6.8.3
+Qt Image Formats 及其图片解码依赖的版权见 qtimageformats-6.8.3.spdx。
