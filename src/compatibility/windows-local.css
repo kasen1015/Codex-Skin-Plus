@@ -77,6 +77,34 @@ html[data-dream-skin="active"][data-dream-shell] {
   --color-background-text-selection: rgb(var(--ds-accent-rgb) / .25);
 }
 
+/* 导航会从原生前景色重新生成标题颜色，须连同壁纸文字字段一起接入皮肤。
+   悬浮提示按皮肤明暗选择反色或面板底色，避免跟随 Codex 原生明暗混入旧配色。 */
+html[data-dream-skin="active"][data-dream-shell] {
+  --codex-base-ink: var(--ds-text);
+  --app-color-icon-primary: var(--ds-text);
+  --app-color-text-foreground: var(--ds-text);
+  --app-color-text-foreground-secondary: var(--ds-muted);
+  --app-color-text-foreground-tertiary: var(--ds-muted);
+  --app-color-text-button-secondary: var(--ds-text);
+  --app-color-foreground-application-menu: var(--ds-text);
+  --wallpaper-sidebar-text: var(--ds-text);
+  --color-token-dropdown-foreground: var(--ds-text);
+  --color-token-description-foreground: var(--ds-muted);
+  --color-background-neutral-solid: var(--ds-text);
+  --color-text-neutral-solid: var(--ds-panel);
+  --color-background-tooltip: var(--ds-panel);
+  --color-text-tooltip: var(--ds-text);
+  --color-background-tooltip-shortcut: color-mix(in srgb, var(--color-text-tooltip) 25%, transparent);
+  --color-text-tooltip-shortcut: var(--color-text-tooltip);
+  --color-background-tooltip-classic: var(--ds-panel);
+  --color-text-tooltip-classic: var(--ds-text);
+}
+
+html[data-dream-skin="active"][data-dream-shell="light"] {
+  --color-background-tooltip: var(--ds-text);
+  --color-text-tooltip: var(--ds-panel);
+}
+
 /* 新版 Codex 改用此字段绘制发出的消息，和其他消息表面共用主题配色。 */
 html[data-dream-skin="active"][style*="--ds-upload-panel-alpha:"] {
   --color-background-user-message: rgb(var(--ds-panel-rgb) / var(--ds-upload-panel-alpha));

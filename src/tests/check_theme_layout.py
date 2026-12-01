@@ -106,9 +106,17 @@ const context=document.createElement('canvas').getContext('2d');
 const pixel=(value)=>{context.clearRect(0,0,1,1);context.fillStyle=value;context.fillRect(0,0,1,1);return [...context.getImageData(0,0,1,1).data]};
 const luminance=(rgb)=>rgb.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
 const contrast=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+// 原生导航会在局部重设强调文字，悬浮提示另用一组反色字段，不能只测试根节点颜色。
+const foregroundStyle=document.createElement('style');
+foregroundStyle.textContent=':root{--tooltip-background-color:var(--color-background-tooltip);--tooltip-text-color:var(--color-text-tooltip);--tooltip-shortcut-background-color:var(--color-background-tooltip-shortcut)}:root:not([data-theme]),[data-theme=light],[data-theme=dark]{--codex-base-ink:#4a235f;--app-color-text-foreground:#4a235f;--app-color-icon-primary:#4a235f;--wallpaper-sidebar-text:color-mix(in oklab,var(--app-color-text-foreground),oklab(from var(--wallpaper-average-color,var(--app-color-text-foreground)) none a b / none) 25%);--color-background-neutral-solid:var(--app-color-text-foreground);--color-text-neutral-solid:#fff4fa;--color-background-tooltip:light-dark(var(--color-background-neutral-solid),#fff4fa);--color-text-tooltip:light-dark(#fff4fa,#4a235f);--color-text-tooltip-shortcut:var(--color-text-tooltip);--color-background-tooltip-shortcut:color-mix(in srgb,var(--color-text-tooltip) 25%,transparent)}.native-nav{--color-text-emphasis:var(--wallpaper-sidebar-text,var(--app-color-text-foreground))}.native-brand{color:var(--color-text-emphasis)}.native-tooltip{background:var(--tooltip-background-color);color:var(--tooltip-text-color)}.native-tooltip kbd{background:var(--tooltip-shortcut-background-color);color:var(--color-text-tooltip-shortcut)}';
+document.head.append(foregroundStyle);
+const foregroundFixture=document.createElement('div');
+foregroundFixture.innerHTML='<div class="native-nav"><span class="native-brand">Codex</span></div><div class="native-tooltip">添加文件等内容<kbd>@</kbd></div>';
+document.body.append(foregroundFixture);
+const brand=foregroundFixture.querySelector('.native-brand'),tooltip=foregroundFixture.querySelector('.native-tooltip'),shortcut=foregroundFixture.querySelector('kbd');
 for(const [shell,accent,text,panel] of [['light','#9bd8c8','#111111',[251,247,238]],['dark','#80cbc4','#f4f4f4',[20,25,30]]]){
   htmlRoot.setAttribute('data-dream-shell',shell);
-  htmlRoot.style.setProperty('--ds-green',accent);htmlRoot.style.setProperty('--ds-accent-rgb',pixel(accent).slice(0,3).join(' '));htmlRoot.style.setProperty('--ds-on-accent','#000000');htmlRoot.style.setProperty('--ds-text',text);htmlRoot.style.setProperty('--ds-panel-rgb',panel.join(' '));
+  htmlRoot.style.setProperty('--ds-green',accent);htmlRoot.style.setProperty('--ds-accent-rgb',pixel(accent).slice(0,3).join(' '));htmlRoot.style.setProperty('--ds-on-accent','#000000');htmlRoot.style.setProperty('--ds-text',text);htmlRoot.style.setProperty('--ds-panel-rgb',panel.join(' '));htmlRoot.style.setProperty('--ds-panel','rgb('+panel.join(' ')+')');
   const samples=[];
   for(const native of ['light','dark']){
     htmlRoot.setAttribute('data-theme',native);
@@ -119,7 +127,13 @@ for(const [shell,accent,text,panel] of [['light','#9bd8c8','#111111',[251,247,23
     result[shell+native+'AccentLink']=link[1]>link[0]&&link[1]>link[2]&&contrast(link,panel)>=4.5;
     result[shell+native+'AccentSelection']=selection[1]>selection[0]&&selection[1]>selection[2]&&selection[3]>=55&&selection[3]<=75;
     result[shell+native+'AccentFocus']=focus[1]>focus[0]&&focus[1]>focus[2]&&contrast(focus,panel)>=3;
-    samples.push([link,fill,ink,selection,focus]);
+    const brandInk=pixel(getComputedStyle(brand).color),tipFill=pixel(getComputedStyle(tooltip).backgroundColor),tipInk=pixel(getComputedStyle(tooltip).color),keyFill=pixel(getComputedStyle(shortcut).backgroundColor),keyInk=pixel(getComputedStyle(shortcut).color);
+    result[shell+native+'BrandInk']=JSON.stringify(brandInk)===JSON.stringify(pixel(text));
+    result[shell+native+'TooltipPalette']=JSON.stringify(tipFill)===JSON.stringify(shell==='light'?pixel(text):[...panel,255])&&JSON.stringify(tipInk)===JSON.stringify(shell==='light'?[...panel,255]:pixel(text));
+    result[shell+native+'TooltipContrast']=contrast(tipFill,tipInk)>=4.5;
+    const keyBackground=keyFill.slice(0,3).map((v,i)=>v*keyFill[3]/255+tipFill[i]*(1-keyFill[3]/255));
+    result[shell+native+'TooltipShortcut']=JSON.stringify(keyInk)===JSON.stringify(tipInk)&&keyFill[3]>=55&&keyFill[3]<=75&&contrast(keyInk,keyBackground)>=4.5;
+    samples.push([link,fill,ink,selection,focus,brandInk,tipFill,tipInk,keyFill,keyInk]);
   }
   result[shell+'NativeAccentIndependent']=JSON.stringify(samples[0])===JSON.stringify(samples[1]);
 }
@@ -127,6 +141,7 @@ htmlRoot.style.setProperty('--ds-green','#e6b450');htmlRoot.style.setProperty('-
 result.accentPaletteSwitch=JSON.stringify(pixel(getComputedStyle(accentButton).backgroundColor))===JSON.stringify(pixel('#e6b450'))&&pixel(getComputedStyle(accentLink,'::selection').backgroundColor)[0]>200;
 result.semanticColorsPreserved=getComputedStyle(htmlRoot).getPropertyValue('--color-text-danger').trim()==='#c21c25'&&getComputedStyle(htmlRoot).getPropertyValue('--color-text-success').trim()==='#087f5b';
 htmlRoot.removeAttribute('data-dream-skin');
+result.nativeForegroundRestored=JSON.stringify(pixel(getComputedStyle(brand).color))===JSON.stringify(pixel('#4a235f'));
 result.nativeAccentRestored=JSON.stringify(pixel(getComputedStyle(accentButton).backgroundColor))===JSON.stringify(pixel('#9e50de'))&&JSON.stringify(pixel(getComputedStyle(accentLink,'::selection').backgroundColor))===JSON.stringify(pixel('#f1d7fb'));
 
 document.body.dataset.results=JSON.stringify(result);document.body.dataset.check=Object.values(result).every(Boolean)?'pass':'fail';
@@ -137,4 +152,4 @@ edge = Path(os.environ["PROGRAMFILES(X86)"]) / "Microsoft/Edge/Application/msedg
 r = subprocess.run([str(edge), "--headless", "--disable-gpu", "--no-first-run", "--disable-extensions", "--user-data-dir=" + str(root / "edge-profile"), "--dump-dom", page.as_uri()], capture_output=True, timeout=30)
 (root / "result.html").write_bytes(r.stdout)
 assert r.returncode == 0 and b'data-check="pass"' in r.stdout, r.stdout.decode("utf8", errors="replace")[-1300:]
-print("任务行、悬浮卡片、输入框单层外观、消息配色、强调色与原生深浅切换回归检查通过")
+print("任务行、悬浮卡片、输入框单层外观、消息配色、强调色、标题与悬浮提示、原生深浅切换回归检查通过")
