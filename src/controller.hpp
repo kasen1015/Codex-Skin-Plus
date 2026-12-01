@@ -2,6 +2,7 @@
 #include "core.hpp"
 #include "ipc.hpp"
 #include "theme_store.hpp"
+#include "updater.hpp"
 #include <QObject>
 #include <QVariantMap>
 #include <QJsonDocument>
@@ -44,6 +45,7 @@ class Controller : public QObject {
     bool testing_ = false;
     bool hostOnline_ = false;
     ThemeStore* themes_ = nullptr;
+    Updater updater_;
     QTimer hostTimer_;
     Json hostState_ = Json::object();
     ConnectionPhase phase_ = ConnectionPhase::Ready;
@@ -71,15 +73,46 @@ class Controller : public QObject {
             notice_.clear(); noticeError_ = false; emit stateChanged(); return true;
         } catch (const std::exception& error) { return fail(error); }
     }
+    /// <summary>草稿保存后启动等待进程，再正常退出后台与窗口；任一步失败都恢复启动器。</summary>
+    void finishUpdate() {
+        if (testing_) { updater_.reportError(QStringLiteral("检查模式不替换真实程序")); return; }
+        if (!saveDraft() || (themes_ && !themes_->saveDraft())) {
+            updater_.reportError(QStringLiteral("草稿保存失败，请修复后重试更新")); return;
+        }
+        DWORD hostPid = 0;
+        try { HostRequest({{"command", "getState"}}, 2000, &hostPid); }
+        catch (const std::exception& error) { updater_.reportError(QString::fromUtf8(error.what())); return; }
+        if (!updater_.install()) return;
+        const std::wstring target = updater_.launcherPath().toStdWString();
+        std::wstring commandLine = L"\"" + target + L"\" --wait-for-exit " + std::to_wstring(GetCurrentProcessId())
+            + L" " + std::to_wstring(hostPid) + L" --data-root \"" + updater_.dataRoot().toStdWString() + L"\"";
+        STARTUPINFOW startup{}; startup.cb = sizeof(startup); PROCESS_INFORMATION process{};
+        if (!CreateProcessW(target.c_str(), commandLine.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &startup, &process)) {
+            updater_.rollback(QStringLiteral("无法启动新版，已保留当前窗口")); return;
+        }
+        NativeHandle handle(process.hProcess), thread(process.hThread);
+        try {
+            const auto response = HostRequest({{"command", "exit"}});
+            if (!response.value("ok", false)) throw std::runtime_error("后台拒绝退出，更新未完成");
+        } catch (const std::exception& error) {
+            TerminateProcess(handle, 1); WaitForSingleObject(handle, 5000);
+            updater_.rollback(QString::fromUtf8(error.what())); return;
+        }
+        hostTimer_.stop(); closing_ = true; emit stateChanged(); emit readyToClose();
+    }
 public:
     /// <summary>加载气泡方案，界面打开期间才低频读取后台状态。</summary>
     explicit Controller(bool testing, ThemeStore* themes = nullptr, QObject* parent = nullptr)
-        : QObject(parent), testing_(testing), themes_(themes) {
+        : QObject(parent), testing_(testing), themes_(themes), updater_(QString::fromStdWString(toolDirectory.wstring()), this) {
+        connect(&updater_, &Updater::readyToInstall, this, &Controller::finishUpdate);
         LoadPresets();
         hostTimer_.setInterval(1000);
         connect(&hostTimer_, &QTimer::timeout, this, &Controller::refreshHost);
         if (!testing_) { hostTimer_.start(); QTimer::singleShot(100, this, &Controller::refreshHost); }
     }
+
+    /// <summary>设置窗口中的手动更新模块，后台不持有网络更新连接。</summary>
+    Updater* updater() { return &updater_; }
 
     /// <summary>预览按 Codex 实际窗口比例裁切，屏幕缩放使用同一比例，无需界面另建连接。</summary>
     double viewportAspect() const {

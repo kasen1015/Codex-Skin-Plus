@@ -68,6 +68,7 @@ static void CheckQuickWindow(QQuickWindow* window, Controller& controller) {
     require(githubLink && connectionBadge && githubLink->isVisible() && githubLink->isEnabled(), "顶部源码仓库入口不可用");
     require(window->property("repositoryUrl").toUrl() == QUrl("https://github.com/kasen1015/Codex-Skin-Plus"),
         "源码入口没有指向正式 GitHub 仓库");
+    require(window->findChild<QObject*>("checkForUpdates") && window->findChild<QObject*>("updateDialog"), "缺少软件更新入口或更新窗口");
     // 收起菜单必须真实释放内容宽度，切页和重开时仍保留用户偏好。
     QSettings initialPreferences(QString::fromStdWString(toolDirectory.wstring()) + "/界面设置.ini", QSettings::IniFormat);
     require(window->property("sidebarCollapsed").toBool() == initialPreferences.value("sidebarCollapsed", false).toBool(),

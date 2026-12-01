@@ -50,7 +50,7 @@ int main(int argc, char* argv[]) {
     app.setApplicationDisplayName(QStringLiteral("Codex-Skin-Plus"));
     app.setWindowIcon(QIcon(QStringLiteral(":/branding/app-icon.ico")));
     app.setOrganizationName(QStringLiteral("CodexAppearance"));
-    app.setApplicationVersion(QStringLiteral("3.0.7"));
+    app.setApplicationVersion(QStringLiteral("3.0.8"));
     app.setFont(QFont(QStringLiteral("Microsoft YaHei UI"), 10));
     const auto arguments = app.arguments();
     toolDirectory = fs::path((QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/CodexPetStyle/settings").toStdWString());
@@ -115,6 +115,7 @@ int main(int argc, char* argv[]) {
         qmlRegisterType<CardPreview>("PetStyle.Native", 1, 0, "CardPreview");
         QQmlApplicationEngine engine;
         engine.rootContext()->setContextProperty("bridge", &controller);
+        engine.rootContext()->setContextProperty("updateBridge", controller.updater());
         engine.rootContext()->setContextProperty("themeBridge", &themes);
         QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(2); }, Qt::QueuedConnection);
         engine.load(QUrl(QStringLiteral("qrc:/qt/qml/PetStyle/Main.qml")));

@@ -19,7 +19,7 @@ source = Path(__file__).resolve().parent
 work = args.work_dir.resolve()
 work.mkdir(parents=True, exist_ok=True)
 archive = work / "payload.zip"
-for required in ("CodexPetStyle.exe", "CodexAppearanceHost.exe", "Qt6Core.dll", "imageformats/qwebp.dll", "源码/main.cpp", "许可/Dream-Skin-MIT.txt"):
+for required in ("CodexPetStyle.exe", "CodexAppearanceHost.exe", "Qt6Core.dll", "imageformats/qwebp.dll", "tls/qschannelbackend.dll", "Qt6Network.dll", "源码/main.cpp", "许可/Dream-Skin-MIT.txt"):
     if not (args.app_dir / required).is_file():
         raise FileNotFoundError("打包目录缺少必要文件：" + required)
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as package:
@@ -41,8 +41,8 @@ shutil.copy2(source / "single-file.manifest", work / "single-file.manifest")
 101 RCDATA "payload.zip"
 1 24 "single-file.manifest"
 1 VERSIONINFO
-FILEVERSION 3,0,7,0
-PRODUCTVERSION 3,0,7,0
+FILEVERSION 3,0,8,0
+PRODUCTVERSION 3,0,8,0
 FILEOS 0x40004
 FILETYPE 0x1
 BEGIN
@@ -52,8 +52,8 @@ BEGIN
   BEGIN
    VALUE "FileDescription", "Codex-Skin-Plus（免安装）\\0"
    VALUE "ProductName", "Codex-Skin-Plus\\0"
-   VALUE "FileVersion", "3.0.7.0\\0"
-   VALUE "ProductVersion", "3.0.7.0\\0"
+   VALUE "FileVersion", "3.0.8.0\\0"
+   VALUE "ProductVersion", "3.0.8.0\\0"
   END
  END
  BLOCK "VarFileInfo"

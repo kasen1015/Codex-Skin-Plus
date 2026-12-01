@@ -198,6 +198,7 @@ ApplicationWindow {
                         Menu {
                             id: moreMenu
                             MenuItem { text: root.darkMode ? "切换浅色外观" : "切换深色外观"; onTriggered: { root.darkMode = !root.darkMode; root.saveUiPreferences() } }
+                            MenuItem { objectName: "checkForUpdates"; text: "检查更新…"; onTriggered: { updateDialog.open(); updateBridge.check() } }
                             MenuItem { text: "连接日志"; onTriggered: bridge.openLog() }
                             MenuSeparator { }
                             MenuItem { text: "退出后台…"; enabled: bridge.hostOnline; onTriggered: quitDialog.open() }
@@ -241,6 +242,50 @@ ApplicationWindow {
                 : modelData === Qt.TopEdge || modelData === Qt.BottomEdge ? Qt.SizeVerCursor
                 : modelData === (Qt.LeftEdge | Qt.TopEdge) || modelData === (Qt.RightEdge | Qt.BottomEdge) ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
             onPressed: root.startSystemResize(modelData)
+        }
+    }
+    Dialog {
+        id: updateDialog
+        objectName: "updateDialog"
+        parent: Overlay.overlay
+        anchors.centerIn: parent; title: "软件更新"; modal: true
+        width: Math.min(440, root.width - 40); padding: 24
+        closePolicy: updateBridge.busy ? Popup.NoAutoClose : Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        contentItem: ColumnLayout {
+            spacing: 18
+            GridLayout {
+                columns: 2; columnSpacing: 24; rowSpacing: 12
+                Text { text: "当前版本"; color: colors.muted }
+                Text { text: updateBridge.currentVersion; color: colors.text }
+                Text { text: "最新版本"; color: colors.muted }
+                Text { text: updateBridge.latestVersion || "—"; color: colors.text }
+            }
+            Text {
+                Layout.fillWidth: true; text: updateBridge.status
+                color: updateBridge.error ? colors.danger : colors.text
+                wrapMode: Text.Wrap
+            }
+            ProgressBar {
+                Layout.fillWidth: true; visible: updateBridge.busy
+                indeterminate: updateBridge.progress < 0; value: updateBridge.progress
+            }
+            RowLayout {
+                Layout.alignment: Qt.AlignRight; spacing: 10
+                ActionButton {
+                    text: updateBridge.busy ? "取消" : "关闭"
+                    enabled: !updateBridge.busy || updateBridge.canCancel
+                    onClicked: { if (updateBridge.busy) updateBridge.cancel(); else updateDialog.close() }
+                }
+                ActionButton {
+                    text: "重新检查"; visible: !updateBridge.busy && !updateBridge.canUpdate
+                    onClicked: updateBridge.check()
+                }
+                ActionButton {
+                    text: "下载并更新"; primary: true
+                    visible: updateBridge.canUpdate; enabled: !bridge.closing
+                    onClicked: { root.commitInput(); root.saveUiPreferences(); updateBridge.download() }
+                }
+            }
         }
     }
     Dialog {

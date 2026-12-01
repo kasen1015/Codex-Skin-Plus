@@ -88,6 +88,8 @@ static bool SameExecutable(const fs::path& left, const fs::path& right) {
     return !left.empty() && _wcsicmp(left.lexically_normal().c_str(), right.lexically_normal().c_str()) == 0;
 }
 
+#include "update_bootstrap.hpp"
+
 /// <summary>从系统已知目录取得当前用户的数据位置，不依赖额外的环境配置。</summary>
 static fs::path UserDirectory() {
     PWSTR path = nullptr;
@@ -129,13 +131,23 @@ static fs::path PrepareRuntime(const fs::path& root, const fs::path& launcherDir
             if (!GetSystemDirectoryW(systemDirectory, 32768)) throw std::runtime_error("找不到 Windows 系统目录");
             const fs::path extractor = fs::path(systemDirectory) / L"tar.exe";
             if (!fs::is_regular_file(extractor)) throw std::runtime_error("当前 Windows 缺少内置解压工具，请使用完整便携压缩包");
+            // 解包子进程随启动器一起结束，取消预备时不能留下并发写入运行目录的 tar。
+            NativeHandle extractionJob(CreateJobObjectW(nullptr, nullptr));
+            JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
+            limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            if (!extractionJob.value || !SetInformationJobObject(extractionJob.value, JobObjectExtendedLimitInformation, &limits, sizeof(limits)))
+                throw std::runtime_error("无法管理解包进程");
             std::wstring command = Quoted(extractor) + L" -xf " + Quoted(archive) + L" -C " + Quoted(runtime);
             STARTUPINFOW startup{}; startup.cb = sizeof(startup);
             startup.dwFlags = STARTF_USESHOWWINDOW; startup.wShowWindow = SW_HIDE;
             PROCESS_INFORMATION process{};
-            if (!CreateProcessW(extractor.c_str(), command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
+            if (!CreateProcessW(extractor.c_str(), command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW | CREATE_SUSPENDED,
                 nullptr, root.c_str(), &startup, &process)) throw std::runtime_error("无法展开运行文件");
             NativeHandle processHandle(process.hProcess), threadHandle(process.hThread);
+            if (!AssignProcessToJobObject(extractionJob.value, processHandle.value) || ResumeThread(threadHandle.value) == static_cast<DWORD>(-1)) {
+                TerminateProcess(processHandle.value, 1); WaitForSingleObject(processHandle.value, 5000);
+                throw std::runtime_error("无法启动受控解包进程");
+            }
             if (WaitForSingleObject(processHandle.value, 60000) != WAIT_OBJECT_0) {
                 TerminateProcess(processHandle.value, 1);
                 WaitForSingleObject(processHandle.value, 5000);
@@ -168,13 +180,27 @@ static fs::path PrepareRuntime(const fs::path& root, const fs::path& launcherDir
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     int count = 0;
     LPWSTR* arguments = CommandLineToArgvW(GetCommandLineW(), &count);
-    const bool prepareOnly = count == 3 && std::wstring(arguments[1]) == L"--prepare-only";
+    bool prepareOnly = false;
+    fs::path requestedRoot;
+    DWORD waitUi = 0, waitHost = 0;
     fs::path root;
     try {
-        root = prepareOnly ? fs::absolute(arguments[2]) : UserDirectory();
+        for (int i = 1; i < count; ++i) {
+            const std::wstring argument(arguments[i]);
+            if ((argument == L"--prepare-only" || argument == L"--data-root") && i + 1 < count) {
+                prepareOnly = argument == L"--prepare-only";
+                requestedRoot = fs::absolute(arguments[++i]);
+            } else if (argument == L"--wait-for-exit" && i + 2 < count) {
+                waitUi = UpdateProcessId(arguments[++i]); waitHost = UpdateProcessId(arguments[++i]);
+            } else throw std::runtime_error("无法识别启动参数");
+        }
+        if (waitUi || waitHost) WaitForUpdateProcesses(waitUi, waitHost);
+        root = requestedRoot.empty() ? UserDirectory() : requestedRoot;
         wchar_t ownPath[32768]; GetModuleFileNameW(nullptr, ownPath, 32768);
         fs::path runtime = PrepareRuntime(root, fs::path(ownPath).parent_path());
         if (prepareOnly) { LocalFree(arguments); return 0; }
+
+        RememberLauncher(runtime, fs::path(ownPath));
         fs::path executable = runtime / L"CodexAppearanceHost.exe";
         NativeHandle running(OpenEventW(EVENT_MODIFY_STATE, FALSE, L"Local\\CodexAppearance.Show"));
         if (running.value) {

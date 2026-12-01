@@ -89,7 +89,7 @@ inline Json HostPipeRead(HANDLE pipe, ULONGLONG deadline) {
 }
 
 /// <summary>仅联系当前账户已有的后台，不隐式启动程序或修改 Codex。</summary>
-inline Json HostRequest(const Json& request, DWORD timeoutMs = 2000) {
+inline Json HostRequest(const Json& request, DWORD timeoutMs = 2000, DWORD* serverProcessId = nullptr) {
     std::wstring name = HostPipeName();
     ULONGLONG deadline = GetTickCount64() + timeoutMs;
     HANDLE raw = INVALID_HANDLE_VALUE;
@@ -106,6 +106,8 @@ inline Json HostRequest(const Json& request, DWORD timeoutMs = 2000) {
     }
     NativeHandle pipe(raw);
     if (!pipe.valid()) throw std::runtime_error("外观后台未运行，或当前账户无法连接后台");
+    if (serverProcessId && !GetNamedPipeServerProcessId(pipe, serverProcessId))
+        throw std::runtime_error("无法读取后台进程号");
     HostPipeWrite(pipe, request, deadline);
     Json response = HostPipeRead(pipe, deadline);
     // 确认已经读完响应后服务端才断开，避免管道断开时丢弃尚未读取的缓冲区。
