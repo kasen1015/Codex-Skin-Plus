@@ -91,6 +91,10 @@ html[data-dream-skin="active"][data-dream-shell] {
   --color-token-dropdown-foreground: var(--ds-text);
   --color-token-description-foreground: var(--ds-muted);
   --color-background-neutral-solid: var(--ds-text);
+  /* 工具栏按钮共用中性色底，不能继续读取原生浅色浮层，否则深色皮肤下的文字与底色会错配。 */
+  --color-background-neutral-soft-alpha: rgb(var(--ds-text-rgb) / .12);
+  --color-background-secondary-ghost-hover: rgb(var(--ds-text-rgb) / .16);
+  --color-background-secondary-ghost-active: rgb(var(--ds-text-rgb) / .20);
   --color-text-neutral-solid: var(--ds-panel);
   --color-background-tooltip: var(--ds-panel);
   --color-text-tooltip: var(--ds-text);
@@ -101,6 +105,9 @@ html[data-dream-skin="active"][data-dream-shell] {
 }
 
 html[data-dream-skin="active"][data-dream-shell="light"] {
+  --color-background-neutral-soft-alpha: rgb(var(--ds-text-rgb) / .08);
+  --color-background-secondary-ghost-hover: rgb(var(--ds-text-rgb) / .12);
+  --color-background-secondary-ghost-active: rgb(var(--ds-text-rgb) / .16);
   --color-background-tooltip: var(--ds-text);
   --color-text-tooltip: var(--ds-panel);
 }

@@ -114,9 +114,17 @@ const foregroundFixture=document.createElement('div');
 foregroundFixture.innerHTML='<div class="native-nav"><span class="native-brand">Codex</span></div><div class="native-tooltip">添加文件等内容<kbd>@</kbd></div>';
 document.body.append(foregroundFixture);
 const brand=foregroundFixture.querySelector('.native-brand'),tooltip=foregroundFixture.querySelector('.native-tooltip'),shortcut=foregroundFixture.querySelector('kbd');
+// 文件与变更卡片共用工具栏按钮；原生背景来自独立的浅色浮层配置。
+const toolbarStyle=document.createElement('style');
+toolbarStyle.textContent=':root:not([data-theme]),[data-theme=light],[data-theme=dark]{--app-color-background-elevated-secondary:rgba(255,246,251,.96);--color-background-neutral-soft-alpha:var(--app-color-background-elevated-secondary);--color-background-secondary-ghost-hover:rgba(74,35,95,.078);--color-background-secondary-ghost-active:rgba(74,35,95,.12)}.native-toolbar{background:var(--color-background-neutral-soft-alpha);color:var(--color-text)}.native-toolbar[data-state=open]{background:var(--color-background-secondary-ghost-hover)}.native-toolbar[data-check-state=pressed]{background:var(--color-background-secondary-ghost-active)}.native-toolbar:disabled,.native-toolbar[aria-disabled=true]{opacity:.4;cursor:default}';
+document.head.append(toolbarStyle);
+const toolbarFixture=document.createElement('div');
+toolbarFixture.innerHTML='<button class="native-toolbar">打开</button><button class="native-toolbar" disabled>查看变更</button><button class="native-toolbar" aria-disabled="true">打开</button>';
+document.body.append(toolbarFixture);
+const toolbar=toolbarFixture.firstElementChild,disabledToolbar=toolbarFixture.children[1],ariaDisabledToolbar=toolbarFixture.children[2];
 for(const [shell,accent,text,panel] of [['light','#9bd8c8','#111111',[251,247,238]],['dark','#80cbc4','#f4f4f4',[20,25,30]]]){
   htmlRoot.setAttribute('data-dream-shell',shell);
-  htmlRoot.style.setProperty('--ds-green',accent);htmlRoot.style.setProperty('--ds-accent-rgb',pixel(accent).slice(0,3).join(' '));htmlRoot.style.setProperty('--ds-on-accent','#000000');htmlRoot.style.setProperty('--ds-text',text);htmlRoot.style.setProperty('--ds-panel-rgb',panel.join(' '));htmlRoot.style.setProperty('--ds-panel','rgb('+panel.join(' ')+')');
+  htmlRoot.style.setProperty('--ds-green',accent);htmlRoot.style.setProperty('--ds-accent-rgb',pixel(accent).slice(0,3).join(' '));htmlRoot.style.setProperty('--ds-on-accent','#000000');htmlRoot.style.setProperty('--ds-text',text);htmlRoot.style.setProperty('--ds-text-rgb',pixel(text).slice(0,3).join(' '));htmlRoot.style.setProperty('--ds-panel-rgb',panel.join(' '));htmlRoot.style.setProperty('--ds-panel','rgb('+panel.join(' ')+')');
   const samples=[];
   for(const native of ['light','dark']){
     htmlRoot.setAttribute('data-theme',native);
@@ -133,7 +141,21 @@ for(const [shell,accent,text,panel] of [['light','#9bd8c8','#111111',[251,247,23
     result[shell+native+'TooltipContrast']=contrast(tipFill,tipInk)>=4.5;
     const keyBackground=keyFill.slice(0,3).map((v,i)=>v*keyFill[3]/255+tipFill[i]*(1-keyFill[3]/255));
     result[shell+native+'TooltipShortcut']=JSON.stringify(keyInk)===JSON.stringify(tipInk)&&keyFill[3]>=55&&keyFill[3]<=75&&contrast(keyInk,keyBackground)>=4.5;
-    samples.push([link,fill,ink,selection,focus,brandInk,tipFill,tipInk,keyFill,keyInk]);
+    const toolbarSamples=[];
+    for(const state of ['normal','open','pressed']){
+      toolbar.removeAttribute('data-state');toolbar.removeAttribute('data-check-state');
+      if(state==='open')toolbar.setAttribute('data-state','open');
+      if(state==='pressed')toolbar.setAttribute('data-check-state','pressed');
+      const controlStyle=getComputedStyle(toolbar),controlFill=pixel(controlStyle.backgroundColor),controlInk=pixel(controlStyle.color),composed=controlFill.slice(0,3).map((v,i)=>v*controlFill[3]/255+panel[i]*(1-controlFill[3]/255));
+      result[shell+native+state+'ToolbarContrast']=contrast(controlInk,composed)>=4.5&&JSON.stringify(controlInk)===JSON.stringify(pixel(text));
+      toolbarSamples.push(controlFill);
+    }
+    result[shell+native+'ToolbarPalette']=toolbarSamples[0][3]>=15&&toolbarSamples[0][3]<=40&&toolbarSamples[0].slice(0,3).every((v,i)=>Math.abs(v-pixel(text)[i])<=8);
+    result[shell+native+'ToolbarStates']=toolbarSamples[0][3]<toolbarSamples[1][3]&&toolbarSamples[1][3]<toolbarSamples[2][3];
+    result[shell+native+'ToolbarEnabled']=!toolbar.disabled&&!toolbar.hasAttribute('aria-disabled')&&getComputedStyle(toolbar).opacity==='1';
+    result[shell+native+'ToolbarDisabled']=disabledToolbar.disabled&&ariaDisabledToolbar.getAttribute('aria-disabled')==='true'&&getComputedStyle(disabledToolbar).opacity==='0.4'&&getComputedStyle(ariaDisabledToolbar).opacity==='0.4';
+    toolbar.removeAttribute('data-state');toolbar.removeAttribute('data-check-state');
+    samples.push([link,fill,ink,selection,focus,brandInk,tipFill,tipInk,keyFill,keyInk,toolbarSamples]);
   }
   result[shell+'NativeAccentIndependent']=JSON.stringify(samples[0])===JSON.stringify(samples[1]);
 }
@@ -141,6 +163,7 @@ htmlRoot.style.setProperty('--ds-green','#e6b450');htmlRoot.style.setProperty('-
 result.accentPaletteSwitch=JSON.stringify(pixel(getComputedStyle(accentButton).backgroundColor))===JSON.stringify(pixel('#e6b450'))&&pixel(getComputedStyle(accentLink,'::selection').backgroundColor)[0]>200;
 result.semanticColorsPreserved=getComputedStyle(htmlRoot).getPropertyValue('--color-text-danger').trim()==='#c21c25'&&getComputedStyle(htmlRoot).getPropertyValue('--color-text-success').trim()==='#087f5b';
 htmlRoot.removeAttribute('data-dream-skin');
+result.nativeToolbarRestored=JSON.stringify(pixel(getComputedStyle(toolbar).backgroundColor))===JSON.stringify(pixel('rgba(255,246,251,.96)'));
 result.nativeForegroundRestored=JSON.stringify(pixel(getComputedStyle(brand).color))===JSON.stringify(pixel('#4a235f'));
 result.nativeAccentRestored=JSON.stringify(pixel(getComputedStyle(accentButton).backgroundColor))===JSON.stringify(pixel('#9e50de'))&&JSON.stringify(pixel(getComputedStyle(accentLink,'::selection').backgroundColor))===JSON.stringify(pixel('#f1d7fb'));
 
@@ -152,4 +175,4 @@ edge = Path(os.environ["PROGRAMFILES(X86)"]) / "Microsoft/Edge/Application/msedg
 r = subprocess.run([str(edge), "--headless", "--disable-gpu", "--no-first-run", "--disable-extensions", "--user-data-dir=" + str(root / "edge-profile"), "--dump-dom", page.as_uri()], capture_output=True, timeout=30)
 (root / "result.html").write_bytes(r.stdout)
 assert r.returncode == 0 and b'data-check="pass"' in r.stdout, r.stdout.decode("utf8", errors="replace")[-1300:]
-print("任务行、悬浮卡片、输入框单层外观、消息配色、强调色、标题与悬浮提示、原生深浅切换回归检查通过")
+print("任务行、悬浮卡片、输入框单层外观、消息配色、强调色、标题与悬浮提示、工具栏按钮及原生深浅切换回归检查通过")
