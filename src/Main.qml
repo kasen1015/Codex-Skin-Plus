@@ -181,16 +181,12 @@ ApplicationWindow {
                     }
                 }
                 Item { Layout.fillHeight: true }
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: root.sidebarCollapsed ? -10 : 0
-                    Layout.rightMargin: root.sidebarCollapsed ? -10 : 0
-                    spacing: root.sidebarCollapsed ? 0 : 8
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: 8
                     ActionButton {
                         id: moreButton
                         Layout.fillWidth: true
-                        Layout.minimumWidth: root.sidebarCollapsed ? 32 : 82
-                        implicitWidth: root.sidebarCollapsed ? 32 : 82
+                        implicitHeight: 44
                         text: root.sidebarCollapsed ? "" : "更多"
                         glyph: root.sidebarCollapsed ? "more" : ""
                         hint: "更多操作"; quiet: true
@@ -206,9 +202,9 @@ ApplicationWindow {
                     }
                     ActionButton {
                         objectName: "sidebarToggle"
-                        Layout.preferredWidth: 32; Layout.minimumWidth: 32; Layout.maximumWidth: 32
-                        implicitWidth: 32; implicitHeight: 40
-                        glyph: root.sidebarCollapsed ? "expand" : "collapse"
+                        Layout.fillWidth: true; implicitHeight: 44
+                        text: root.sidebarCollapsed ? "" : "收起菜单"
+                        glyph: root.sidebarCollapsed ? "expand" : ""
                         hint: root.sidebarCollapsed ? "展开菜单" : "收起菜单"
                         quiet: true
                         onClicked: { root.commitInput(); root.sidebarCollapsed = !root.sidebarCollapsed; root.saveUiPreferences() }
