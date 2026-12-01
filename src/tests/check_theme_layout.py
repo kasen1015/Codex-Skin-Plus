@@ -1,4 +1,4 @@
-"""用真实浏览器回归 Codex 任务行嵌套选中状态，所有产物写入指定临时目录。"""
+"""用真实浏览器回归 Codex 任务行、悬浮定位和输入框主题配色，所有产物写入指定临时目录。"""
 from pathlib import Path
 import argparse
 import json
@@ -49,6 +49,33 @@ anchor.style.left='60px';anchor.style.top=(innerHeight-40)+'px';const nearBottom
 result.hoverBottomBoundary=nearBottom.top>=0&&nearBottom.bottom<=innerHeight;
 
 host.hidePopover();
+// 使用新版输入框属性复现任务页；比较实际配色，避免只检查 CSS 字符串。
+const fixture=document.createElement('section');
+fixture.innerHTML='<div data-codex-composer-root data-composer-placement="thread"><div data-ds-part="composer" data-composer-surface-variant="default" data-composer-radius-variant="default" style="width:736px"><div data-composer-body style="height:100px"></div></div></div><div data-codex-composer-root data-composer-placement="home"><div data-ds-part="composer" data-composer-surface-variant="default" data-composer-radius-variant="default"></div></div>';
+document.body.append(fixture);
+const surface=fixture.querySelector('[data-composer-placement="thread"] [data-ds-part="composer"]'),body=surface.firstElementChild,home=fixture.querySelector('[data-composer-placement="home"] [data-ds-part="composer"]'),htmlRoot=document.documentElement;
+htmlRoot.setAttribute('data-dream-shell','light');
+htmlRoot.style.setProperty('--ds-panel-rgb','251 247 238');
+htmlRoot.style.setProperty('--ds-muted-rgb','98 97 92');
+htmlRoot.style.setProperty('--ds-bg-rgb','251 247 238');
+htmlRoot.style.setProperty('--ds-upload-panel-alpha','0.59');
+result.lightThreadThemeColor=getComputedStyle(surface).backgroundColor==='rgba(251, 247, 238, 0.59)';
+result.lightHomeThemeColor=getComputedStyle(home).backgroundColor==='rgba(251, 247, 238, 0.59)';
+result.lightBodyTransparent=getComputedStyle(body).backgroundColor==='rgba(0, 0, 0, 0)';
+result.lightThreadLayout=surface.getBoundingClientRect().width===736&&surface.getBoundingClientRect().height===156&&getComputedStyle(surface).borderRadius==='12px'&&getComputedStyle(body).borderRadius==='24px';
+result.lightThreadBlur=getComputedStyle(surface).backdropFilter.includes('blur');
+htmlRoot.setAttribute('data-dream-art-wide','true');
+result.lightImmersiveLayout=surface.getBoundingClientRect().height===156&&body.getBoundingClientRect().width===706;
+result.lightImmersiveThemeColor=getComputedStyle(surface).backgroundColor==='rgba(251, 247, 238, 0.59)';
+htmlRoot.removeAttribute('data-dream-art-wide');
+htmlRoot.style.setProperty('--ds-panel-rgb','220 235 250');
+htmlRoot.style.setProperty('--ds-upload-panel-alpha','0.8');
+result.lightThreadThemeSwitch=getComputedStyle(surface).backgroundColor==='rgba(220, 235, 250, 0.8)';
+result.lightHomeThemeSwitch=getComputedStyle(home).backgroundColor===getComputedStyle(surface).backgroundColor;
+htmlRoot.setAttribute('data-dream-shell','dark');
+htmlRoot.style.setProperty('--ds-panel-rgb','30 35 40');
+result.darkThreadUnaffected=getComputedStyle(surface).backgroundColor==='rgba(30, 35, 40, 0.8)'&&getComputedStyle(surface).borderRadius==='22px';
+
 document.body.dataset.results=JSON.stringify(result);document.body.dataset.check=Object.values(result).every(Boolean)?'pass':'fail';
 </script></html>""".replace("RENDERER", renderer)
 page = root / "theme-layout.html"
@@ -57,4 +84,4 @@ edge = Path(os.environ["PROGRAMFILES(X86)"]) / "Microsoft/Edge/Application/msedg
 r = subprocess.run([str(edge), "--headless", "--disable-gpu", "--no-first-run", "--disable-extensions", "--user-data-dir=" + str(root / "edge-profile"), "--dump-dom", page.as_uri()], capture_output=True, timeout=30)
 (root / "result.html").write_bytes(r.stdout)
 assert r.returncode == 0 and b'data-check="pass"' in r.stdout, r.stdout.decode("utf8", errors="replace")[-1300:]
-print("任务行单层高亮、悬浮卡片锚点定位及玻璃效果归属检查通过")
+print("任务行、悬浮卡片、浅色输入框配色与透明度、首页及深色回归检查通过")
