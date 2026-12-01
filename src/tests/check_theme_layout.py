@@ -122,12 +122,27 @@ const toolbarFixture=document.createElement('div');
 toolbarFixture.innerHTML='<button class="native-toolbar">打开</button><button class="native-toolbar" disabled>查看变更</button><button class="native-toolbar" aria-disabled="true">打开</button>';
 document.body.append(toolbarFixture);
 const toolbar=toolbarFixture.firstElementChild,disabledToolbar=toolbarFixture.children[1],ariaDisabledToolbar=toolbarFixture.children[2];
+// 新版原生滚动区直接读取边框色，模拟它在皮肤之后加载，验证侧栏和横向滚动区均不再透出紫色。
+const scrollStyle=document.createElement('style');
+scrollStyle.textContent=':root:not([data-theme]),[data-theme=light],[data-theme=dark]{--color-border:rgba(74,35,95,.111);--color-token-scrollbar-slider-background:rgba(74,35,95,.111);--color-token-scrollbar-slider-hover-background:rgba(74,35,95,.166);--color-token-scrollbar-slider-active-background:rgba(74,35,95,.166);--scrollbar-color:rgba(74,35,95,.3)}.overflow-y-auto,.overflow-x-auto{scrollbar-width:thin;scrollbar-color:var(--color-border) transparent}.hide-scrollbar{scrollbar-width:none}';
+document.head.append(scrollStyle);
+const scrollFixture=document.createElement('div');
+scrollFixture.innerHTML='<div class="overflow-y-auto" style="height:40px;width:100px;overflow-y:auto"><div style="height:200px">任务列表</div></div><div class="overflow-x-auto hide-scrollbar" style="width:80px;overflow-x:auto"><div style="width:300px">横向列表</div></div><div class="expected-scrollbar"></div>';
+document.body.append(scrollFixture);
+const verticalScroll=scrollFixture.children[0],horizontalScroll=scrollFixture.children[1],expectedScroll=scrollFixture.children[2];
 for(const [shell,accent,text,panel] of [['light','#9bd8c8','#111111',[251,247,238]],['dark','#80cbc4','#f4f4f4',[20,25,30]]]){
   htmlRoot.setAttribute('data-dream-shell',shell);
   htmlRoot.style.setProperty('--ds-green',accent);htmlRoot.style.setProperty('--ds-accent-rgb',pixel(accent).slice(0,3).join(' '));htmlRoot.style.setProperty('--ds-on-accent','#000000');htmlRoot.style.setProperty('--ds-text',text);htmlRoot.style.setProperty('--ds-text-rgb',pixel(text).slice(0,3).join(' '));htmlRoot.style.setProperty('--ds-panel-rgb',panel.join(' '));htmlRoot.style.setProperty('--ds-panel','rgb('+panel.join(' ')+')');
   const samples=[];
   for(const native of ['light','dark']){
     htmlRoot.setAttribute('data-theme',native);
+    expectedScroll.style.scrollbarColor='rgb('+pixel(accent).slice(0,3).join(' ')+' / .38) transparent';
+    const expectedScrollColor=getComputedStyle(expectedScroll).scrollbarColor;
+    result[shell+native+'ScrollbarPalette']=getComputedStyle(verticalScroll).scrollbarColor===expectedScrollColor&&getComputedStyle(horizontalScroll).scrollbarColor===expectedScrollColor;
+    const scrollTokens=['--color-token-scrollbar-slider-background','--color-token-scrollbar-slider-hover-background','--color-token-scrollbar-slider-active-background'];
+    result[shell+native+'ScrollbarStates']=scrollTokens.every((name,index)=>{expectedScroll.style.backgroundColor='var('+name+')';const value=pixel(getComputedStyle(expectedScroll).backgroundColor);return value.slice(0,3).every((v,i)=>Math.abs(v-pixel(accent)[i])<=2)&&Math.abs(value[3]-[.38,.58,.72][index]*255)<=1});
+    verticalScroll.scrollTop=20;horizontalScroll.scrollLeft=20;
+    result[shell+native+'ScrollbarBehavior']=verticalScroll.scrollTop===20&&horizontalScroll.scrollLeft===20&&getComputedStyle(verticalScroll).scrollbarWidth==='thin'&&getComputedStyle(horizontalScroll).scrollbarWidth==='none';
     const link=pixel(getComputedStyle(accentLink).color),fill=pixel(getComputedStyle(accentButton).backgroundColor),ink=pixel(getComputedStyle(accentButton).color),selection=pixel(getComputedStyle(accentLink,'::selection').backgroundColor),focus=pixel(getComputedStyle(accentFocus).outlineColor);
     result[shell+native+'AccentFill']=JSON.stringify(fill)===JSON.stringify(pixel(accent));
     result[shell+native+'PrimaryFill']=JSON.stringify(pixel(getComputedStyle(primaryButton).backgroundColor))===JSON.stringify(fill);
@@ -163,6 +178,7 @@ htmlRoot.style.setProperty('--ds-green','#e6b450');htmlRoot.style.setProperty('-
 result.accentPaletteSwitch=JSON.stringify(pixel(getComputedStyle(accentButton).backgroundColor))===JSON.stringify(pixel('#e6b450'))&&pixel(getComputedStyle(accentLink,'::selection').backgroundColor)[0]>200;
 result.semanticColorsPreserved=getComputedStyle(htmlRoot).getPropertyValue('--color-text-danger').trim()==='#c21c25'&&getComputedStyle(htmlRoot).getPropertyValue('--color-text-success').trim()==='#087f5b';
 htmlRoot.removeAttribute('data-dream-skin');
+result.nativeScrollbarRestored=getComputedStyle(verticalScroll).scrollbarColor==='rgba(74, 35, 95, 0.11) rgba(0, 0, 0, 0)';
 result.nativeToolbarRestored=JSON.stringify(pixel(getComputedStyle(toolbar).backgroundColor))===JSON.stringify(pixel('rgba(255,246,251,.96)'));
 result.nativeForegroundRestored=JSON.stringify(pixel(getComputedStyle(brand).color))===JSON.stringify(pixel('#4a235f'));
 result.nativeAccentRestored=JSON.stringify(pixel(getComputedStyle(accentButton).backgroundColor))===JSON.stringify(pixel('#9e50de'))&&JSON.stringify(pixel(getComputedStyle(accentLink,'::selection').backgroundColor))===JSON.stringify(pixel('#f1d7fb'));
@@ -175,4 +191,4 @@ edge = Path(os.environ["PROGRAMFILES(X86)"]) / "Microsoft/Edge/Application/msedg
 r = subprocess.run([str(edge), "--headless", "--disable-gpu", "--no-first-run", "--disable-extensions", "--user-data-dir=" + str(root / "edge-profile"), "--dump-dom", page.as_uri()], capture_output=True, timeout=30)
 (root / "result.html").write_bytes(r.stdout)
 assert r.returncode == 0 and b'data-check="pass"' in r.stdout, r.stdout.decode("utf8", errors="replace")[-1300:]
-print("任务行、悬浮卡片、输入框单层外观、消息配色、强调色、标题与悬浮提示、工具栏按钮及原生深浅切换回归检查通过")
+print("任务行、悬浮卡片、输入框单层外观、消息配色、强调色、标题与悬浮提示、工具栏按钮、滚动条及原生深浅切换回归检查通过")

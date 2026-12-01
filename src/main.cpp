@@ -50,7 +50,7 @@ int main(int argc, char* argv[]) {
     app.setApplicationDisplayName(QStringLiteral("Codex-Skin-Plus"));
     app.setWindowIcon(QIcon(QStringLiteral(":/branding/app-icon.ico")));
     app.setOrganizationName(QStringLiteral("CodexAppearance"));
-    app.setApplicationVersion(QStringLiteral("3.0.8"));
+    app.setApplicationVersion(QStringLiteral("3.0.9"));
     app.setFont(QFont(QStringLiteral("Microsoft YaHei UI"), 10));
     const auto arguments = app.arguments();
     toolDirectory = fs::path((QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/CodexPetStyle/settings").toStdWString());

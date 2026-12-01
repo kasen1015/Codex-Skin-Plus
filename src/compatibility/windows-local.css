@@ -136,3 +136,29 @@ html[data-dream-skin="active"] aside.app-shell-left-panel
   box-shadow: none !important;
   color: inherit !important;
 }
+
+/* 新版滚动区直接使用原生边框色，独立接管滚动条字段，避免连带改变面板边框。
+   高对比度模式继续交给系统；只换颜色，不改变滚动条宽度、隐藏规则或滚动行为。 */
+@media (forced-colors: none) {
+  html[data-dream-skin="active"][data-dream-shell] {
+    --color-token-scrollbar-slider-background: rgb(var(--ds-accent-rgb) / .38);
+    --color-token-scrollbar-slider-hover-background: rgb(var(--ds-accent-rgb) / .58);
+    --color-token-scrollbar-slider-active-background: rgb(var(--ds-accent-rgb) / .72);
+    --scrollbar-color: var(--color-token-scrollbar-slider-background);
+  }
+
+  html[data-dream-skin="active"][data-dream-shell]
+    :is(.overflow-auto, .overflow-scroll, .overflow-x-auto, .overflow-y-auto, .overflow-x-scroll, .overflow-y-scroll, .messaging-root .messages-scroll) {
+    scrollbar-color: var(--color-token-scrollbar-slider-background) transparent;
+  }
+
+  html[data-dream-skin="active"][data-dream-shell]
+    :is(.overflow-auto, .overflow-scroll, .overflow-x-auto, .overflow-y-auto, .overflow-x-scroll, .overflow-y-scroll, .messaging-root .messages-scroll):hover {
+    scrollbar-color: var(--color-token-scrollbar-slider-hover-background) transparent;
+  }
+
+  html[data-dream-skin="active"][data-dream-shell]
+    :is(.overflow-auto, .overflow-scroll, .overflow-x-auto, .overflow-y-auto, .overflow-x-scroll, .overflow-y-scroll, .messaging-root .messages-scroll):active {
+    scrollbar-color: var(--color-token-scrollbar-slider-active-background) transparent;
+  }
+}
