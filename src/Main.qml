@@ -75,20 +75,34 @@ ApplicationWindow {
             Button {
                 id: githubLink
                 objectName: "githubLink"
-                implicitWidth: 68; implicitHeight: 30
+                implicitWidth: 88; implicitHeight: 32
                 Accessible.name: "打开 GitHub 源码仓库"
                 onClicked: Qt.openUrlExternally(root.repositoryUrl)
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                 ToolTip.visible: hovered
                 ToolTip.text: root.repositoryUrl
-                contentItem: Text {
-                    text: "GitHub"; font.pixelSize: 12; font.underline: githubLink.hovered
-                    color: colors.accent
-                    horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                contentItem: Item {
+                    opacity: githubLink.down ? 0.75 : 1
+                    Row {
+                        anchors.centerIn: parent; spacing: 6
+                        Image {
+                            objectName: "githubLogo"
+                            source: root.darkMode ? "qrc:/branding/github-mark-white.svg" : "qrc:/branding/github-mark.svg"
+                            sourceSize.width: 32; sourceSize.height: 32
+                            width: 16; height: 16
+                            anchors.verticalCenter: parent.verticalCenter
+                            Accessible.ignored: true
+                        }
+                        Text {
+                            text: "GitHub"; font.pixelSize: 12; font.weight: Font.Medium
+                            color: colors.text
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
                 }
                 background: Rectangle {
-                    radius: 8; color: githubLink.hovered ? colors.selected : "transparent"
-                    border.width: githubLink.visualFocus ? 1 : 0; border.color: colors.muted
+                    radius: 8; color: githubLink.hovered || githubLink.down ? colors.selected : colors.field
+                    border.width: githubLink.visualFocus ? 1 : 0; border.color: colors.accent
                 }
             }
             Rectangle {

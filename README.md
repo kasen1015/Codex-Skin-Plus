@@ -8,7 +8,7 @@
 
 于是，就有了 Codex-Skin-Plus：把主题和气泡放到同一个设置窗口里，各自保存、各自应用。**建立连接后，可以直接给正在运行的 Codex 切换皮肤，不用每换一套就退出重开。**
 
-![Codex-Skin-Plus 主题设置界面，包含主题列表、外观预览、透明度和取色控件](docs/images/theme-settings.png)
+![主题应用效果：橘子洲头壁纸搭配透明侧栏与输入框](docs/images/theme-result.png)
 
 ## Codex 开着，也能直接换皮肤
 
@@ -33,6 +33,8 @@
 ## Codex 主题：背景、配色一起调整
 
 主题页按“选择方案 → 调整外观 → 应用”的顺序排列。选好主题后，可以先在预览里看效果，再决定是否应用到 Codex。
+
+![Codex-Skin-Plus 主题设置界面，包含主题列表、外观预览、透明度和取色控件](docs/images/theme-settings.png)
 
 目前支持导入兼容的本地主题 ZIP 包，也能复制导入本机已有的 Codex Dream Skin 主题。截图里的主题来自本机导入的主题库。
 

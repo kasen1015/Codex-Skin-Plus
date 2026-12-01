@@ -14,3 +14,5 @@ Windows 图形运行库 D3Dcompiler_47.dll、dxcompiler.dll 由 Qt 官方部署�
 ZIP 处理使用 miniz 3.0.2，使用 MIT 许可证，详见 miniz-MIT.txt。
 Qt Image Formats 源码：https://code.qt.io/cgit/qt/qtimageformats.git/tag/?h=v6.8.3
 Qt Image Formats 及其图片解码依赖的版权见 qtimageformats-6.8.3.spdx。
+GitHub 标记使用 GitHub 官方 Octicons 矢量路径，使用 MIT 许可证，详见 GitHub-Octicons-MIT.txt。
+来源：https://github.com/primer/octicons/blob/main/icons/mark-github-16.svg
