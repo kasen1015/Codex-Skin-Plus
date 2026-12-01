@@ -32,6 +32,51 @@ html[data-dream-skin="active"][data-dream-art-wide="true"]:not([data-dream-task-
   }
 }
 
+/* 原生强调色分为文字、实色操作与半透明状态色；只桥接这些字段，保留错误等语义颜色。
+   文字强调色混入正文色，避免浅色皮肤的淡色强调色直接用于链接后对比度不足。 */
+html[data-dream-skin="active"][data-dream-shell] {
+  --ds-accent-ink: color-mix(in srgb, var(--ds-accent) 45%, var(--ds-text));
+  --ds-accent-ink-hover: color-mix(in srgb, var(--ds-accent) 35%, var(--ds-text));
+  --color-accent: var(--ds-accent);
+  --codex-base-accent: var(--ds-accent);
+  --color-background-accent-solid: var(--ds-accent);
+  --color-background-accent-solid-hover: color-mix(in srgb, var(--ds-accent) 85%, var(--ds-text));
+  --color-background-accent-solid-active: color-mix(in srgb, var(--ds-accent) 70%, var(--ds-text));
+  --color-background-accent-soft-alpha: rgb(var(--ds-accent-rgb) / .10);
+  --color-background-accent-soft-alpha-hover: rgb(var(--ds-accent-rgb) / .17);
+  --color-background-accent-soft-alpha-active: rgb(var(--ds-accent-rgb) / .25);
+  --color-text-on-accent: var(--ds-on-accent);
+  --color-text-accent-solid: var(--ds-on-accent);
+  --color-text-accent: var(--ds-accent-ink);
+  --color-text-accent-hover: var(--ds-accent-ink-hover);
+  --color-text-accent-soft: var(--ds-accent-ink);
+  --color-border-accent-outline: var(--ds-accent-ink);
+  --color-ring-accent: var(--ds-accent-ink);
+  --focus-outline-color: var(--ds-accent-ink);
+  --color-token-text-link-foreground: var(--ds-accent-ink);
+  --link-primary-text-color: var(--ds-accent-ink);
+  --link-primary-text-color-hover: var(--ds-accent-ink-hover);
+  --color-background-primary-solid: var(--color-background-accent-solid);
+  --color-background-primary-solid-hover: var(--color-background-accent-solid-hover);
+  --color-background-primary-solid-active: var(--color-background-accent-solid-active);
+  --color-text-primary-solid: var(--ds-on-accent);
+  --color-background-composer-primary: var(--ds-accent);
+  --color-text-mode-toggle-accent: var(--ds-accent-ink);
+  --app-color-background-button-primary: var(--color-background-accent-solid);
+  --app-color-background-button-primary-hover: var(--color-background-accent-solid-hover);
+  --app-color-background-button-primary-active: var(--color-background-accent-solid-active);
+  --app-color-background-button-primary-inactive: rgb(var(--ds-accent-rgb) / .35);
+  --app-color-text-button-primary: var(--ds-on-accent);
+  --app-color-background-accent: var(--color-background-accent-soft-alpha);
+  --app-color-background-accent-hover: var(--color-background-accent-soft-alpha-hover);
+  --app-color-background-accent-active: var(--color-background-accent-soft-alpha-active);
+  --app-color-icon-accent: var(--ds-accent-ink);
+  --app-color-text-accent: var(--ds-accent-ink);
+  --app-color-text-on-accent: var(--ds-on-accent);
+  --app-color-border-focus: var(--ds-accent-ink);
+  --color-background-text-selection: rgb(var(--ds-accent-rgb) / .25);
+}
+
 /* 新版 Codex 改用此字段绘制发出的消息，和其他消息表面共用主题配色。 */
 html[data-dream-skin="active"][style*="--ds-upload-panel-alpha:"] {
   --color-background-user-message: rgb(var(--ds-panel-rgb) / var(--ds-upload-panel-alpha));

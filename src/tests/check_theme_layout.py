@@ -93,6 +93,42 @@ result.darkNativeSwitch=getComputedStyle(message).backgroundColor==='rgba(30, 35
 message.style.backgroundColor='rgb(100, 60, 140)';
 result.customMessagePaintPreserved=getComputedStyle(message).backgroundColor==='rgb(100, 60, 140)';
 
+// 模拟 Codex 自定义强调色的字段依赖，检查皮肤是否接管实际控件而非只覆盖发送按钮。
+const accentStyle=document.createElement('style');
+accentStyle.textContent=':root{--color-ring:var(--color-ring-accent);--link-primary-text-color:var(--color-text-accent);--link-primary-text-color-hover:var(--color-text-accent-hover);--color-button-accent:var(--color-background-accent-solid);--color-button-accent-hover:var(--color-background-accent-solid-hover);--color-button-accent-active:var(--color-background-accent-solid-active);--color-token-on-accent:var(--color-text-accent-solid);--color-text-danger:#c21c25;--color-text-success:#087f5b}:root:not([data-theme]),[data-theme=light],[data-theme=dark]{--codex-base-accent:#b65cff;--color-accent:#b65cff;--color-text-accent:#6d3799;--color-text-accent-hover:#522973;--color-ring-accent:#b65cff;--app-color-icon-accent:#b65cff;--app-color-text-accent:#b65cff;--app-color-background-accent-active:#f1d7fb;--color-background-text-selection:var(--app-color-background-accent-active);--color-background-accent-solid:#9e50de;--color-background-accent-solid-hover:#8b46c3;--color-background-accent-solid-active:#783da9;--color-text-accent-solid:#ffffff;--color-background-accent-soft-alpha:rgba(182,92,255,.10);--color-background-primary-solid:#4a235f;--color-text-primary-solid:#ffffff}.native-accent-link{color:var(--link-primary-text-color)}.native-accent-button{background:var(--color-button-accent);color:var(--color-token-on-accent)}.native-primary-button{background:var(--color-background-primary-solid);color:var(--color-text-primary-solid)}.native-accent-focus{outline:2px solid var(--color-ring)}.native-accent-link::selection{background:var(--color-background-text-selection);color:var(--color-text)}';
+document.head.append(accentStyle);
+const accentFixture=document.createElement('div');
+accentFixture.innerHTML='<a class="native-accent-link" href="#accent">主题链接</a><button class="native-accent-button">主题操作</button><button class="native-primary-button">主要操作</button><input class="native-accent-focus">';
+document.body.append(accentFixture);
+const accentLink=accentFixture.querySelector('a'),accentButton=accentFixture.querySelector('button'),primaryButton=accentFixture.querySelector('.native-primary-button'),accentFocus=accentFixture.querySelector('input');
+const context=document.createElement('canvas').getContext('2d');
+// 用浏览器解析 color-mix，按实际像素计算文字对比度。
+const pixel=(value)=>{context.clearRect(0,0,1,1);context.fillStyle=value;context.fillRect(0,0,1,1);return [...context.getImageData(0,0,1,1).data]};
+const luminance=(rgb)=>rgb.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+const contrast=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+for(const [shell,accent,text,panel] of [['light','#9bd8c8','#111111',[251,247,238]],['dark','#80cbc4','#f4f4f4',[20,25,30]]]){
+  htmlRoot.setAttribute('data-dream-shell',shell);
+  htmlRoot.style.setProperty('--ds-green',accent);htmlRoot.style.setProperty('--ds-accent-rgb',pixel(accent).slice(0,3).join(' '));htmlRoot.style.setProperty('--ds-on-accent','#000000');htmlRoot.style.setProperty('--ds-text',text);htmlRoot.style.setProperty('--ds-panel-rgb',panel.join(' '));
+  const samples=[];
+  for(const native of ['light','dark']){
+    htmlRoot.setAttribute('data-theme',native);
+    const link=pixel(getComputedStyle(accentLink).color),fill=pixel(getComputedStyle(accentButton).backgroundColor),ink=pixel(getComputedStyle(accentButton).color),selection=pixel(getComputedStyle(accentLink,'::selection').backgroundColor),focus=pixel(getComputedStyle(accentFocus).outlineColor);
+    result[shell+native+'AccentFill']=JSON.stringify(fill)===JSON.stringify(pixel(accent));
+    result[shell+native+'PrimaryFill']=JSON.stringify(pixel(getComputedStyle(primaryButton).backgroundColor))===JSON.stringify(fill);
+    result[shell+native+'AccentInk']=contrast(fill,ink)>=4.5;
+    result[shell+native+'AccentLink']=link[1]>link[0]&&link[1]>link[2]&&contrast(link,panel)>=4.5;
+    result[shell+native+'AccentSelection']=selection[1]>selection[0]&&selection[1]>selection[2]&&selection[3]>=55&&selection[3]<=75;
+    result[shell+native+'AccentFocus']=focus[1]>focus[0]&&focus[1]>focus[2]&&contrast(focus,panel)>=3;
+    samples.push([link,fill,ink,selection,focus]);
+  }
+  result[shell+'NativeAccentIndependent']=JSON.stringify(samples[0])===JSON.stringify(samples[1]);
+}
+htmlRoot.style.setProperty('--ds-green','#e6b450');htmlRoot.style.setProperty('--ds-accent-rgb','230 180 80');
+result.accentPaletteSwitch=JSON.stringify(pixel(getComputedStyle(accentButton).backgroundColor))===JSON.stringify(pixel('#e6b450'))&&pixel(getComputedStyle(accentLink,'::selection').backgroundColor)[0]>200;
+result.semanticColorsPreserved=getComputedStyle(htmlRoot).getPropertyValue('--color-text-danger').trim()==='#c21c25'&&getComputedStyle(htmlRoot).getPropertyValue('--color-text-success').trim()==='#087f5b';
+htmlRoot.removeAttribute('data-dream-skin');
+result.nativeAccentRestored=JSON.stringify(pixel(getComputedStyle(accentButton).backgroundColor))===JSON.stringify(pixel('#9e50de'))&&JSON.stringify(pixel(getComputedStyle(accentLink,'::selection').backgroundColor))===JSON.stringify(pixel('#f1d7fb'));
+
 document.body.dataset.results=JSON.stringify(result);document.body.dataset.check=Object.values(result).every(Boolean)?'pass':'fail';
 </script></html>""".replace("RENDERER", renderer)
 page = root / "theme-layout.html"
@@ -101,4 +137,4 @@ edge = Path(os.environ["PROGRAMFILES(X86)"]) / "Microsoft/Edge/Application/msedg
 r = subprocess.run([str(edge), "--headless", "--disable-gpu", "--no-first-run", "--disable-extensions", "--user-data-dir=" + str(root / "edge-profile"), "--dump-dom", page.as_uri()], capture_output=True, timeout=30)
 (root / "result.html").write_bytes(r.stdout)
 assert r.returncode == 0 and b'data-check="pass"' in r.stdout, r.stdout.decode("utf8", errors="replace")[-1300:]
-print("任务行、悬浮卡片、输入框单层外观、消息配色及原生深浅切换回归检查通过")
+print("任务行、悬浮卡片、输入框单层外观、消息配色、强调色与原生深浅切换回归检查通过")
