@@ -319,9 +319,15 @@ static std::string MakeCss(const Json& config, bool probe) {
         << "backdrop-filter:blur(" << blur << "px) saturate(115%);--avatar-overlay-native-corner-radius:" << radius << "px;border-radius:" << radius << "px!important;"
         << "box-shadow:inset 0 1px 0 #ffffff38,0 3px 10px #091c1620!important;border-color:#e9f6e166!important;}"
         << scope << "[data-avatar-overlay-material-variant=activity]:after{border-color:#e9f6e155!important;border-radius:inherit!important;}"
-        << scope << "[data-avatar-overlay-activity-text=title]{font-size:" << font << "px!important;line-height:1.4!important;color:" << start << ";"
-        << "background:linear-gradient(100deg," << start << "," << end << ")!important;background-clip:text!important;-webkit-text-fill-color:transparent;filter:drop-shadow(0 1px 1px #14211ccc);}"
-        << scope << "[data-avatar-overlay-activity-text=subtitle]{font-size:" << subtitle << "px!important;color:" << body << "!important;text-shadow:0 1px 2px #14211ccc;}";
+        // 原生状态切换可能新增自行设色的文字子节点，内容区先提供配色回退，标题和副标题再分别继承。
+        << scope << "[data-avatar-overlay-activity-content]{color:" << start << "!important;--color-text:" << start << ";--color-text-secondary:" << body << ";}"
+        << scope << "[data-avatar-overlay-activity-text=title]{font-size:" << font << "px!important;line-height:1.4!important;color:" << start << "!important;"
+        << "background:linear-gradient(100deg," << start << "," << end << ")!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;filter:drop-shadow(0 1px 1px #14211ccc);}"
+        << scope << "[data-avatar-overlay-activity-text=title] :where(span,strong,b,em,i,a,code){color:inherit!important;-webkit-text-fill-color:inherit!important;}"
+        << scope << "[data-avatar-overlay-activity-text=subtitle]{font-size:" << subtitle << "px!important;color:" << body << "!important;--color-text:" << body << ";--color-text-secondary:" << body << ";--shimmer-text-secondary:" << body << "!important;text-shadow:0 1px 2px #14211ccc;}"
+        << scope << "[data-avatar-overlay-activity-text=subtitle]:not([data-avatar-overlay-loading]){-webkit-text-fill-color:currentColor!important;}"
+        << scope << "[data-avatar-overlay-activity-text=subtitle][data-avatar-overlay-loading]{-webkit-text-fill-color:transparent!important;background-color:" << body << "!important;}"
+        << scope << "[data-avatar-overlay-activity-text=subtitle] :where(span,strong,b,em,i,a,code){color:inherit!important;-webkit-text-fill-color:inherit!important;}";
     if (config.value("resizeWidth", false)) {
         // 仅在普通卡片状态缩窄。确认或输入区域需要按其实际内容布局。
         std::string safe = scope + "[data-avatar-overlay-size=notification-tray]:not(:has([data-avatar-overlay-waiting-request],[data-avatar-overlay-compact-waiting-request],textarea,input))";
@@ -332,7 +338,10 @@ static std::string MakeCss(const Json& config, bool probe) {
             << safe << " [data-avatar-overlay-measure=notification-tray-row],"
             << safe << " [data-avatar-overlay-activity-stack-item]," << safe << " [data-avatar-overlay-material-variant=activity]{max-width:" << width << "px!important;width:" << width << "px!important;box-sizing:border-box;}";
     }
-    css << "@media(forced-colors:active){" << scope << "[data-avatar-overlay-activity-text=title]{-webkit-text-fill-color:CanvasText;filter:none;}}";
+    // 高对比度使用原生最早层的强制规则，避免透明填充覆盖系统文字色。
+    css << "@media(forced-colors:active){@layer properties{" << scope << "[data-avatar-overlay-activity-content],"
+        << scope << "[data-avatar-overlay-activity-text]," << scope << "[data-avatar-overlay-activity-text] :where(span,strong,b,em,i,a,code)"
+        << "{color:CanvasText!important;-webkit-text-fill-color:CanvasText!important;background:none!important;filter:none!important;}}}";
     return css.str();
 }
 
