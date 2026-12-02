@@ -2,6 +2,8 @@
 
 [简体中文](README.md) | English
 
+[![Latest release](https://img.shields.io/github/v/release/kasen1015/Codex-Skin-Plus?label=version&color=007ec6)](https://github.com/kasen1015/Codex-Skin-Plus/releases/latest) [![Windows support](https://img.shields.io/badge/platform-Windows-0078D4)](#current-scope) [![GitHub Stars](https://img.shields.io/github/stars/kasen1015/Codex-Skin-Plus?style=flat&logo=github&label=Stars&color=f4c542)](https://github.com/kasen1015/Codex-Skin-Plus/stargazers) [![Total EXE downloads](https://img.shields.io/github/downloads/kasen1015/Codex-Skin-Plus/Codex-Skin-Plus.exe?label=EXE%20downloads&color=2ea44f&displayAssetName=false)](https://github.com/kasen1015/Codex-Skin-Plus/releases) [![MIT License](https://img.shields.io/github/license/kasen1015/Codex-Skin-Plus?label=license&color=97ca00)](LICENSE)
+
 Customize the Windows Codex desktop app with themes and a matching task bubble for your desktop pet.
 
 This started with a small annoyance: the pet's task bubble felt too large. A tiny pet sat next to a big black box. I wanted a smaller bubble, a more transparent background, and text colors I could adjust.

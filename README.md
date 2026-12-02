@@ -2,6 +2,8 @@
 
 简体中文 | [English](README.en.md)
 
+[![最新版本](https://img.shields.io/github/v/release/kasen1015/Codex-Skin-Plus?label=version&color=007ec6)](https://github.com/kasen1015/Codex-Skin-Plus/releases/latest) [![支持 Windows](https://img.shields.io/badge/platform-Windows-0078D4)](#当前范围) [![GitHub Stars](https://img.shields.io/github/stars/kasen1015/Codex-Skin-Plus?style=flat&logo=github&label=Stars&color=f4c542)](https://github.com/kasen1015/Codex-Skin-Plus/stargazers) [![EXE 累计下载次数](https://img.shields.io/github/downloads/kasen1015/Codex-Skin-Plus/Codex-Skin-Plus.exe?label=EXE%20downloads&color=2ea44f&displayAssetName=false)](https://github.com/kasen1015/Codex-Skin-Plus/releases) [![MIT 许可证](https://img.shields.io/github/license/kasen1015/Codex-Skin-Plus?label=license&color=97ca00)](LICENSE)
+
 给 Windows 版 Codex 桌面端换主题，也给桌宠换个更协调的任务气泡。
 
 起初，我只是觉得桌宠的任务框太大了。宠物小小一只，旁边却挂着一个大黑框，想把它缩小一点，背景透一点，文字颜色也能自己调。
