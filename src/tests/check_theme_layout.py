@@ -130,6 +130,14 @@ const scrollFixture=document.createElement('div');
 scrollFixture.innerHTML='<div class="overflow-y-auto" style="height:40px;width:100px;overflow-y:auto"><div style="height:200px">任务列表</div></div><div class="overflow-x-auto hide-scrollbar" style="width:80px;overflow-x:auto"><div style="width:300px">横向列表</div></div><div class="expected-scrollbar"></div>';
 document.body.append(scrollFixture);
 const verticalScroll=scrollFixture.children[0],horizontalScroll=scrollFixture.children[1],expectedScroll=scrollFixture.children[2];
+// 文件变更统计与路径拥有独立原生字段，模拟深浅切换及卡片局部字段覆盖。
+const changeStyle=document.createElement('style');
+changeStyle.textContent='[data-theme=light]{--color-codex-git-added:#00a240;--color-codex-git-deleted:#ba2623}[data-theme=dark]{--color-codex-git-added:#00a240;--color-codex-git-deleted:#e02e2a}.text-codex-git-added{color:var(--color-codex-git-added)}.text-codex-git-deleted{color:var(--color-codex-git-deleted)}[class~="group/turn-diff-file-row"]{--color-codex-description:rgba(74,35,95,.7);--color-text:#4a235f}.text-codex-description{color:var(--color-codex-description)}.text-default{color:var(--color-text)}';
+document.head.append(changeStyle);
+const changeFixture=document.createElement('div');
+changeFixture.innerHTML='<span class="text-codex-git-added">+55</span><div class="group/turn-diff-file-row"><span class="text-codex-description">src/services/</span><span class="text-default">appearance.cpp</span><span class="text-codex-git-added">+26</span><span class="text-codex-git-deleted">-0</span></div>';
+document.body.append(changeFixture);
+const changeRow=changeFixture.children[1],pathPrefix=changeRow.children[0],pathName=changeRow.children[1],added=changeRow.children[2],deleted=changeRow.children[3],totalAdded=changeFixture.children[0];
 for(const [shell,accent,text,panel] of [['light','#9bd8c8','#111111',[251,247,238]],['dark','#80cbc4','#f4f4f4',[20,25,30]]]){
   htmlRoot.setAttribute('data-dream-shell',shell);
   htmlRoot.style.setProperty('--ds-green',accent);htmlRoot.style.setProperty('--ds-accent-rgb',pixel(accent).slice(0,3).join(' '));htmlRoot.style.setProperty('--ds-on-accent','#000000');htmlRoot.style.setProperty('--ds-text',text);htmlRoot.style.setProperty('--ds-text-rgb',pixel(text).slice(0,3).join(' '));htmlRoot.style.setProperty('--ds-panel-rgb',panel.join(' '));htmlRoot.style.setProperty('--ds-panel','rgb('+panel.join(' ')+')');
@@ -143,6 +151,11 @@ for(const [shell,accent,text,panel] of [['light','#9bd8c8','#111111',[251,247,23
     result[shell+native+'ScrollbarStates']=scrollTokens.every((name,index)=>{expectedScroll.style.backgroundColor='var('+name+')';const value=pixel(getComputedStyle(expectedScroll).backgroundColor);return value.slice(0,3).every((v,i)=>Math.abs(v-pixel(accent)[i])<=2)&&Math.abs(value[3]-[.38,.58,.72][index]*255)<=1});
     verticalScroll.scrollTop=20;horizontalScroll.scrollLeft=20;
     result[shell+native+'ScrollbarBehavior']=verticalScroll.scrollTop===20&&horizontalScroll.scrollLeft===20&&getComputedStyle(verticalScroll).scrollbarWidth==='thin'&&getComputedStyle(horizontalScroll).scrollbarWidth==='none';
+    const addedInk=pixel(getComputedStyle(added).color),deletedInk=pixel(getComputedStyle(deleted).color);
+    result[shell+native+'ChangeSemanticColors']=addedInk[1]>addedInk[0]&&addedInk[1]>addedInk[2]&&deletedInk[0]>deletedInk[1]&&deletedInk[0]>deletedInk[2]&&contrast(addedInk,panel)>=4.5&&contrast(deletedInk,panel)>=4.5;
+    result[shell+native+'ChangePalette']=JSON.stringify(addedInk)===JSON.stringify(pixel(shell==='light'?'#087f5b':'#73d69b'))&&JSON.stringify(deletedInk)===JSON.stringify(pixel(shell==='light'?'#b42318':'#ff9b94'))&&getComputedStyle(totalAdded).color===getComputedStyle(added).color;
+    result[shell+native+'ChangePath']=JSON.stringify(pixel(getComputedStyle(pathPrefix).color))===JSON.stringify(pixel(getComputedStyle(htmlRoot).getPropertyValue('--ds-muted')))&&JSON.stringify(pixel(getComputedStyle(pathName).color))===JSON.stringify(pixel(text));
+    result[shell+native+'ChangeTextPreserved']=added.textContent==='+26'&&deleted.textContent==='-0'&&pathName.textContent==='appearance.cpp';
     const link=pixel(getComputedStyle(accentLink).color),fill=pixel(getComputedStyle(accentButton).backgroundColor),ink=pixel(getComputedStyle(accentButton).color),selection=pixel(getComputedStyle(accentLink,'::selection').backgroundColor),focus=pixel(getComputedStyle(accentFocus).outlineColor);
     result[shell+native+'AccentFill']=JSON.stringify(fill)===JSON.stringify(pixel(accent));
     result[shell+native+'PrimaryFill']=JSON.stringify(pixel(getComputedStyle(primaryButton).backgroundColor))===JSON.stringify(fill);
@@ -178,6 +191,7 @@ htmlRoot.style.setProperty('--ds-green','#e6b450');htmlRoot.style.setProperty('-
 result.accentPaletteSwitch=JSON.stringify(pixel(getComputedStyle(accentButton).backgroundColor))===JSON.stringify(pixel('#e6b450'))&&pixel(getComputedStyle(accentLink,'::selection').backgroundColor)[0]>200;
 result.semanticColorsPreserved=getComputedStyle(htmlRoot).getPropertyValue('--color-text-danger').trim()==='#c21c25'&&getComputedStyle(htmlRoot).getPropertyValue('--color-text-success').trim()==='#087f5b';
 htmlRoot.removeAttribute('data-dream-skin');
+result.nativeChangeRestored=getComputedStyle(added).color==='rgb(0, 162, 64)'&&getComputedStyle(deleted).color==='rgb(224, 46, 42)'&&getComputedStyle(pathName).color==='rgb(74, 35, 95)';
 result.nativeScrollbarRestored=getComputedStyle(verticalScroll).scrollbarColor==='rgba(74, 35, 95, 0.11) rgba(0, 0, 0, 0)';
 result.nativeToolbarRestored=JSON.stringify(pixel(getComputedStyle(toolbar).backgroundColor))===JSON.stringify(pixel('rgba(255,246,251,.96)'));
 result.nativeForegroundRestored=JSON.stringify(pixel(getComputedStyle(brand).color))===JSON.stringify(pixel('#4a235f'));
@@ -191,4 +205,4 @@ edge = Path(os.environ["PROGRAMFILES(X86)"]) / "Microsoft/Edge/Application/msedg
 r = subprocess.run([str(edge), "--headless", "--disable-gpu", "--no-first-run", "--disable-extensions", "--user-data-dir=" + str(root / "edge-profile"), "--dump-dom", page.as_uri()], capture_output=True, timeout=30)
 (root / "result.html").write_bytes(r.stdout)
 assert r.returncode == 0 and b'data-check="pass"' in r.stdout, r.stdout.decode("utf8", errors="replace")[-1300:]
-print("任务行、悬浮卡片、输入框单层外观、消息配色、强调色、标题与悬浮提示、工具栏按钮、滚动条及原生深浅切换回归检查通过")
+print("任务行、悬浮卡片、输入框单层外观、消息配色、强调色、标题与悬浮提示、工具栏按钮、滚动条、变更统计与文件路径及原生深浅切换回归检查通过")

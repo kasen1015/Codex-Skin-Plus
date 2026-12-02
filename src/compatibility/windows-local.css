@@ -162,3 +162,23 @@ html[data-dream-skin="active"] aside.app-shell-left-panel
     scrollbar-color: var(--color-token-scrollbar-slider-active-background) transparent;
   }
 }
+
+/* 原生增删统计按 Codex 自身明暗取色，须改为按皮肤明暗保持绿增红删及文字对比度。
+   只调整变更统计字段，保留错误提示、成功状态和编辑器代码着色。 */
+@media (forced-colors: none) {
+  html[data-dream-skin="active"][data-dream-shell="light"] {
+    --color-codex-git-added: #087f5b;
+    --color-codex-git-deleted: #b42318;
+  }
+
+  html[data-dream-skin="active"][data-dream-shell="dark"] {
+    --color-codex-git-added: #73d69b;
+    --color-codex-git-deleted: #ff9b94;
+  }
+
+  /* 文件行局部的描述色会覆盖根节点，路径前缀与文件名分别接入次要、主要文字配色。 */
+  html[data-dream-skin="active"][data-dream-shell] [class~="group/turn-diff-file-row"] {
+    --color-codex-description: var(--ds-muted);
+    --color-text: var(--ds-text);
+  }
+}
